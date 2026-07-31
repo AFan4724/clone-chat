@@ -1,0 +1,4 @@
+interface:
+  display_name: "导入聊天历史"
+  short_description: "让 AI 安全地把任意聊天导出转换并导入为标准人物历史"
+  default_prompt: "使用 $import-chat-history 分析并导入我的聊天导出文件。"

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#ededed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="clone-chat" />
+  <title>clone-chat</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="phone">
+      <header class="titlebar">
+        <button class="nav-btn" title="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 4.5 7.5 12l7.5 7.5" />
+          </svg>
+        </button>
+        <div class="title-wrap">
+          <span class="title">{{ titleText }}</span>
+          <span v-if="appStatus.kind === 'error'" class="app-status">{{ appStatus.message }}</span>
+        </div>
+        <button
+          class="nav-btn"
+          title="聊天信息"
+          aria-label="聊天信息"
+          @click="openChatInfo"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5.2" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18.8" cy="12" r="1.6" />
+          </svg>
+        </button>
+      </header>
+
+      <main ref="chatEl" class="chat" @scroll.passive="onChatScroll" @load.capture="onMediaLoad">
+        <div v-if="loadingOlder" class="load-older">加载更早的聊天…</div>
+        <template v-for="item in timelineItems" :key="item.key">
+          <div v-if="item.kind === 'time'" class="time-sep">{{ item.text }}</div>
+
+          <div v-else-if="item.kind === 'system'" class="system-tip">{{ item.text }}</div>
+
+          <div
+            v-else
+            class="row"
+            :class="[item.message.sender === 'me' ? 'me' : 'her', item.message.type]"
+            :data-id="item.message.id"
+          >
+            <img
+              class="avatar"
+              :src="item.message.sender === 'her' ? 'avatar-her.jpg' : 'avatar-me.jpg'"
+              :alt="item.message.sender === 'her' ? herName : '我'"
+            />
+
+            <div class="bubble-wrap">
+              <div
+                class="bubble"
+                :class="['bubble-' + item.message.type, { playing: playingVoiceId === item.message.id }]"
+                :style="item.message.type === 'voice' ? { width: voiceBubbleWidth(item.message) } : null"
+                :tabindex="item.message.type === 'voice' ? 0 : undefined"
+                @click="item.message.type === 'voice' && playVoice(item.message)"
+              >
+                <template v-if="item.message.type === 'sticker'">
+                  <img
+                    v-if="item.message.mediaUrl"
+                    class="sticker-img"
+                    :src="item.message.mediaUrl"
+                    :alt="item.message.text || '表情包'"
+                    loading="lazy"
+                  />
+                  <div v-else class="sticker-fallback">{{ item.message.text || '[动画表情]' }}</div>
+                </template>
+
+                <template v-else-if="item.message.type === 'image'">
+                  <img
+                    v-if="item.message.mediaUrl"
+                    class="chat-img"
+                    :src="item.message.mediaUrl"
+                    :alt="item.message.text || '图片'"
+                    loading="lazy"
+                  />
+                  <template v-else>{{ item.message.text || '[图片消息]' }}</template>
+                </template>
+
+                <template v-else-if="item.message.type === 'voice'">
+                  <template v-if="item.message.sender === 'me'">
+                    <span class="voice-duration">{{ voiceDurationText(item.message) }}</span>
+                    <span class="voice-space"></span>
+                    <span class="voice-arcs flip"><i></i><i></i><i></i></span>
+                  </template>
+                  <template v-else>
+                    <span class="voice-arcs"><i></i><i></i><i></i></span>
+                    <span class="voice-space"></span>
+                    <span class="voice-duration">{{ voiceDurationText(item.message) }}</span>
+                  </template>
+                  <div v-if="isTranscriptVisible(item.message)" class="voice-transcript-ui">
+                    {{ item.message.transcript }}
+                  </div>
+                </template>
+
+                <template v-else>
+                  <template v-for="(part, index) in textParts(item.message.text)" :key="index">
+                    <span v-if="part.symbol" class="inline-unicode-emoji" :title="part.text">{{ part.symbol }}</span>
+                    <span v-else-if="part.emoji" class="inline-emoji-token">{{ part.text }}</span>
+                    <template v-else>{{ part.text }}</template>
+                  </template>
+                </template>
+              </div>
+
+              <i v-if="isVoiceUnread(item.message)" class="voice-dot"></i>
+
+              <button
+                v-if="item.message.type === 'voice' && item.message.transcript"
+                class="transcript-toggle"
+                @click.stop="toggleTranscript(item.message)"
+              >
+                {{ isTranscriptVisible(item.message) ? '收起文字' : '转文字' }}
+              </button>
+
+              <div v-if="item.message.sender === 'her' && item.message.source !== 'archive'" class="msg-actions">
+                <button @click="quickFeedback(item.message, '像', '这条符合习惯')">像</button>
+                <button @click="openFeedback(item.message)">不像</button>
+              </div>
+
+              <div v-if="item.message.sender === 'me' && item.message.status === 'failed'" class="send-status">
+                <span>发送失败</span>
+                <button class="retry-btn" :disabled="sending" @click="retryMessage(item.message)">重发</button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </main>
+
+      <button v-show="!pinnedToBottom" class="jump-bottom" @click="jumpToBottom">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m6 5.5 6 6 6-6" /><path d="m6 12.5 6 6 6-6" />
+        </svg>
+        <span>{{ unseenCount ? unseenCount + '条新消息' : '回到底部' }}</span>
+      </button>
+
+      <footer class="inputbar">
+        <div
+          ref="inputEl"
+          class="chat-input"
+          :class="{ 'show-caret': emojiPanelOpen }"
+          contenteditable="true"
+          @input="syncDraft"
+          @pointerdown="onInputPointerDown"
+          @keydown.enter.exact.prevent="sendText()"
+          @paste.prevent="pastePlain"
+        ></div>
+        <button class="icon-btn" title="表情" @click="toggleEmojiPanel">
+          <svg v-if="!emojiPanelOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9.3" />
+            <path d="M8.3 14.2a4.8 4.8 0 0 0 7.4 0" />
+            <path d="M9 9.6h.01M15 9.6h.01" stroke-width="2.2" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <rect x="3" y="6" width="18" height="12" rx="2" />
+            <path d="M7 10h.01M11 10h.01M15 10h.01M17 10h.01M7 14h10" />
+          </svg>
+        </button>
+        <button v-if="draft.trim()" id="send" :disabled="sending" @click="sendText()">发送</button>
+        <button v-else class="icon-btn" :class="{ active: plusPanelOpen }" title="更多功能" @click="togglePlusPanel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9.3" />
+            <path d="M12 8.2v7.6M8.2 12h7.6" />
+          </svg>
+        </button>
+      </footer>
+
+      <div v-if="emojiPanelOpen" class="panel emoji-panel">
+        <div class="emoji-drag-bar"></div>
+        <div class="emoji-scroll">
+          <template v-if="recentEmojiList.length">
+            <div class="emoji-group-title">最近使用</div>
+            <div class="emoji-grid">
+              <button v-for="e in recentEmojiList" :key="'r_' + e.name" class="emoji-option-btn" :title="e.name" @pointerdown.prevent="pressFeedback" @click="insertEmoji(e.name)">
+                <span aria-hidden="true">{{ e.symbol }}</span>
+              </button>
+            </div>
+          </template>
+          <div class="emoji-group-title">所有表情</div>
+          <div class="emoji-grid">
+            <button v-for="e in emojiList" :key="e.name" class="emoji-option-btn" :title="e.name" @pointerdown.prevent="pressFeedback" @click="insertEmoji(e.name)">
+              <span aria-hidden="true">{{ e.symbol }}</span>
+            </button>
+          </div>
+        </div>
+        <div class="emoji-actions">
+          <button class="emoji-backspace" title="删除" @pointerdown.prevent="pressFeedback" @click="backspaceEditor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.4 5h11.1a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5H8.4a1.5 1.5 0 0 1-1.2-.6L3 12l4.2-6.4a1.5 1.5 0 0 1 1.2-.6Z" />
+              <path d="M11.5 9.5l5 5M16.5 9.5l-5 5" />
+            </svg>
+          </button>
+          <button class="emoji-send" :disabled="!draft.trim() || sending" @pointerdown.prevent="pressFeedback" @click="sendText()">发送</button>
+        </div>
+      </div>
+
+      <div v-if="plusPanelOpen" class="panel plus-panel">
+        <button class="plus-item danger" @click="resetHer">
+          <span class="plus-icon"><img class="plus-lucide" src="/icons/lucide/rotate-ccw.svg" alt="" /></span>
+          <span>重置人物状态</span>
+        </button>
+      </div>
+    </div>
+
+    <div v-if="installGuideOpen" class="install-guide" @click.self="dismissInstallGuide">
+      <section class="install-guide-card" role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
+        <img src="/app-icon-192.png" alt="" />
+        <div>
+          <h2 id="install-guide-title">添加到主屏幕</h2>
+          <p>安装后才会以独立 App 图标运行，并能在后台接收消息通知。</p>
+        </div>
+        <ol>
+          <li>点击 Safari 底部的“分享”按钮 <span class="share-symbol">□↑</span></li>
+          <li>向下找到并点击“添加到主屏幕”</li>
+          <li>确认图标后，点击右上角“添加”</li>
+        </ol>
+        <button type="button" @click="dismissInstallGuide">知道了，去添加</button>
+      </section>
+    </div>
+
+    <div v-if="feedbackOpen" class="feedback-panel" @click.self="closeFeedback">
+      <div class="feedback-card">
+        <div class="feedback-title">哪里不符合？</div>
+        <select v-model="feedbackKind">
+          <option value="说话不像">说话不像</option>
+          <option value="太像AI">太像AI</option>
+          <option value="太长了">太长了</option>
+          <option value="太热情">太热情</option>
+          <option value="该发文字不是语音">该发文字不是语音</option>
+          <option value="该发语音">该发语音</option>
+          <option value="表情不对">表情不对</option>
+          <option value="回复时间不像">回复时间不像</option>
+        </select>
+        <textarea
+          ref="feedbackDetailEl"
+          v-model="feedbackDetail"
+          placeholder="比如:这里通常只回‘干嘛’或者发表情"
+        ></textarea>
+        <div class="feedback-actions">
+          <button id="feedback-cancel" @click="closeFeedback">取消</button>
+          <button id="feedback-submit" @click="submitFeedback">记住</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

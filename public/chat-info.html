@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ededed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="clone-chat" />
+  <title>聊天信息</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/app-icon-192.png" />
+  <link rel="stylesheet" href="chat-info.css" />
+</head>
+<body>
+  <div class="info-phone">
+    <header class="info-titlebar">
+      <button id="back-btn" class="info-nav-btn" aria-label="返回聊天" title="返回聊天">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 4.5 7.5 12l7.5 7.5" />
+        </svg>
+      </button>
+      <h1>聊天信息</h1>
+      <span class="info-nav-placeholder"></span>
+    </header>
+
+    <main class="info-content">
+      <section class="contact-card">
+        <img id="her-avatar" src="avatar-her.jpg" alt="对方头像" />
+        <div class="contact-copy">
+          <strong id="her-name">对方</strong>
+          <p>本地对话</p>
+        </div>
+      </section>
+
+      <div class="section-label">聊天资料</div>
+      <section class="info-card">
+        <dl class="stat-list">
+          <div><dt>导入消息</dt><dd id="total-messages">—</dd></div>
+          <div><dt>对方消息</dt><dd id="her-messages">—</dd></div>
+          <div><dt>专属表情</dt><dd id="sticker-count">—</dd></div>
+          <div><dt>语音消息比例</dt><dd id="voice-rate">—</dd></div>
+          <div><dt>表情消息比例</dt><dd id="sticker-rate">—</dd></div>
+        </dl>
+      </section>
+
+      <div class="section-label">本地资料</div>
+      <section class="info-card">
+        <dl class="stat-list">
+          <div><dt>最近导入</dt><dd id="imported-at">—</dd></div>
+          <div class="info-row-copy"><dt>数据保存</dt><dd>当前设备</dd></div>
+        </dl>
+        <p class="info-copy">发送、主动消息、清空聊天和重置记忆仍在聊天页底部的加号菜单中。</p>
+      </section>
+
+      <div class="section-label">iPhone 通知</div>
+      <section class="info-card notification-card">
+        <div class="notification-status">
+          <span id="push-status-dot" class="status-dot"></span>
+          <div>
+            <strong id="push-status-title">正在检查…</strong>
+            <p id="push-status-copy">通知只显示“收到一条新消息”，不在锁屏暴露正文。</p>
+          </div>
+        </div>
+        <ol id="push-steps" class="push-steps">
+          <li>先连接和电脑相同的局域网。</li>
+          <li>下载并安装本地证书，再到“关于本机 → 证书信任设置”开启完全信任。</li>
+          <li>用 Safari 打开 HTTPS 地址，点分享 →“添加到主屏幕”。</li>
+          <li>从主屏幕打开应用，进入本页点击“开启通知”。</li>
+        </ol>
+        <a id="ca-link" class="https-link" hidden>下载 iPhone 局域网证书</a>
+        <a id="https-link" class="https-link" hidden></a>
+        <div class="notification-actions">
+          <button id="push-enable" class="primary-action" type="button">开启通知</button>
+          <button id="push-test" type="button" disabled>发送测试通知</button>
+          <button id="push-disable" class="danger-action" type="button" disabled>关闭通知</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="chat-info.js"></script>
+</body>
+</html>

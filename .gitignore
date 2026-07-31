@@ -1,0 +1,20 @@
+.env
+node_modules/
+_legacy/
+data/tts_smoke_test.mp3
+data/history.jsonl
+# 本地人格、真实样例和自动风格画像都属于私密数据
+persona/
+public/avatar-her.jpg
+public/avatar-me.jpg
+data/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+.playwright-cli/
+# 仅供仓库维护者本地使用的私有来源适配器，不进入开源仓库
+scripts/local-importers/
+AGENTS.md
+优化架构.md
+# 本地工具配置
+.claude/
