@@ -6,6 +6,19 @@
 
 本地运行的人物复刻对话 Agent。导入一个人的真实聊天记录后，Agent 从记录中学习这个人的说话风格、用词习惯、表情偏好和回复节奏，然后以这个人的身份延续对话——包括回不回、隔多久回、回几条、发文字还是语音，都由 Agent 依据证据自主决定。
 
+## 界面演示
+
+> 演示图中的人物、对话和头像均为虚构，仅用于展示界面与回复流程。
+
+<p align="center">
+  <img src="docs/images/chat-demo.gif" alt="对话演示：发送消息后，Agent 以人物身份分批回复" width="320" />
+</p>
+
+<p align="center">
+  <img src="docs/images/chat-history.png" alt="聊天界面：文字、语音和表情消息" width="280" />
+  <img src="docs/images/chat-after.png" alt="实时回复后的会话" width="280" />
+</p>
+
 ## 复刻依据
 
 Agent 的每一轮回复都建立在从聊天记录提取的证据上：

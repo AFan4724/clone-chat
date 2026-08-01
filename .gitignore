@@ -18,3 +18,5 @@ AGENTS.md
 优化架构.md
 # 本地工具配置
 .claude/
+.demo-instance/
+.demo-tools/
